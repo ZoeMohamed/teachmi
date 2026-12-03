@@ -134,7 +134,7 @@ def generate_lesson(lesson: LessonRequest, hosted=False):
     try:
         if hosted:
             with TemporaryDirectory(prefix="teachmi-", dir=OUTPUT) as temp:
-                code, video = render(plan, lesson.duration, lesson.language, Path(temp), "640x360", "12")
+                code, video = render(plan, lesson.duration, lesson.language, Path(temp), "480x270", "8")
                 if video.stat().st_size > 2_500_000:
                     raise HTTPException(500, "The rendered video exceeded the download size limit.")
                 media = {"videoBase64": base64.b64encode(video.read_bytes()).decode("ascii")}
