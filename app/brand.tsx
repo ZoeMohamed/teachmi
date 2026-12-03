@@ -1,9 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 
 export function Brand() {
   return <Link className="brand" href="/" aria-label="Teachmi home">
-    <span className="brand-mark" aria-hidden="true"><i/><i/></span>
-    <span>teachmi<span className="brand-dot">.</span></span>
+    <Image src="/teachmi-logo.png" alt="" width={521} height={128} unoptimized/>
   </Link>;
 }
 

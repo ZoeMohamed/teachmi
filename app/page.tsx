@@ -65,6 +65,6 @@ export default function Home() {
         <Link className="btn" href="/studio">Create a Lesson <ArrowRight size={17}/></Link>
       </div></section>
     </main>
-    <footer className="wrap footer"><Brand/><span>Make the abstract visible.</span><a className="text-link" href="#top">Back to top <ArrowDown className="rotate" size={15}/></a></footer>
+    <footer className="wrap footer"><Brand/><a className="text-link" href="#top">Back to top <ArrowDown className="rotate" size={15}/></a></footer>
   </>;
 }
