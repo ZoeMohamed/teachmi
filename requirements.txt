@@ -1,1 +1,4 @@
--r backend/requirements.txt
+fastapi
+google-genai
+python-dotenv
+manimgx==0.1.1
