@@ -2,3 +2,4 @@ fastapi
 google-genai
 python-dotenv
 manimgx==0.1.1
+imageio-ffmpeg

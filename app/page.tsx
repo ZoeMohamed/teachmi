@@ -27,7 +27,7 @@ export default function Home() {
         </div>
         <figure className="showcase">
           <div className="showcase-top"><span><span className="indicator"/> LESSON PREVIEW</span><span>MANIMGX RENDER</span></div>
-          <video controls playsInline preload="metadata" poster="/examples/derivatives.jpg" src="/examples/derivatives.mp4" aria-label="Silent derivative example"/>
+          <video controls playsInline preload="metadata" poster="/examples/derivatives.jpg" src="/examples/derivatives.mp4" aria-label="Narrated derivative example"/>
           <figcaption><span>Seeing the derivative</span><span>Example lesson · 15 sec</span></figcaption>
         </figure>
       </div></section>
@@ -44,7 +44,7 @@ export default function Home() {
         <div className="section-head"><h2>See the lessons in motion.</h2><p>Three example lessons rendered with ManimGX.</p></div>
         <div className="sample-grid">
           {lessons.map(lesson => <article className="sample" key={lesson.id}>
-            <video controls playsInline preload="metadata" src={`/examples/${lesson.id}.mp4`} poster={`/examples/${lesson.id}.jpg`} aria-label={`${lesson.name} silent example`}/>
+            <video controls playsInline preload="metadata" src={`/examples/${lesson.id}.mp4`} poster={`/examples/${lesson.id}.jpg`} aria-label={`${lesson.name} narrated example`}/>
             <div className="sample-copy"><span className="mono">{lesson.field}</span><h3>{lesson.name}</h3><p>{lesson.summary}</p>
               <Link className="text-link" href={`/studio?example=${lesson.id}`}>Try this prompt <ArrowUpRight size={15}/></Link>
             </div>

@@ -8,7 +8,7 @@ import { Brand, lessons } from "../brand";
 type Lesson = typeof lessons[number];
 type Result = {
   title: string; description: string; duration: number; video: string; 
-  seconds?: number; example: boolean; prerecorded?: boolean; templateOnly?: boolean; template: Lesson["id"]; code: string;
+  seconds?: number; example: boolean; prerecorded?: boolean; templateOnly?: boolean; hasAudio?: boolean; template: Lesson["id"]; code: string;
   scenes: { title: string; narration: string }[];
 };
 
@@ -69,8 +69,9 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
           <div>
             <div className="result-film">
               <video controls playsInline preload="auto" src={result.video} poster={`/examples/${result.template}.jpg`} aria-label={result.title}/>
-              <div className="film-meta"><span><Film size={16}/> Silent preview · {result.duration}s</span>{result.seconds !== undefined && <span><Timer size={16}/> Generated in {result.seconds}s</span>}</div>
+              <div className="film-meta"><span><Film size={16}/> {result.hasAudio ? "Voice narration" : "Silent preview"} · {result.duration}s</span>{result.seconds !== undefined && <span><Timer size={16}/> Generated in {result.seconds}s</span>}</div>
             </div>
+            {result.hasAudio === false && <p role="status">Narration was unavailable. You can still play the video and read the transcript.</p>}
             <div className="result-actions"><a className="btn primary" href={result.video} download="teachmi-lesson.mp4"><Download size={17}/> Download MP4</a></div>
             <details className="code-panel">
               <summary><Code2 size={19}/> Animation code <ChevronDown size={17}/></summary>
@@ -116,7 +117,7 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
           </form>
           <aside className="panel studio-example">
             <div className="panel-title"><Clapperboard size={20}/><h2>Example render</h2></div>
-            <video key={selected.id} controls playsInline preload="metadata" src={`/examples/${selected.id}.mp4`} poster={`/examples/${selected.id}.jpg`} aria-label={`${selected.name} silent example`}/>
+            <video key={selected.id} controls playsInline preload="metadata" src={`/examples/${selected.id}.mp4`} poster={`/examples/${selected.id}.jpg`} aria-label={`${selected.name} narrated example`}/>
             <h3>{selected.name}</h3><p>{selected.summary}</p>
             <button className="btn secondary" type="button" onClick={() => void generate(true)}><Play size={15}/> {demoOnly ? "Open demo lesson" : "Render demo lesson"}</button>
             <p className="small">{demoOnly ? "Plays a prerecorded ManimGX lesson in the selected language and duration." : "Uses a preset lesson plan and renders it locally."}</p>

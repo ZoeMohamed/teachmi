@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import errors, types
 from pydantic import BaseModel, Field, ValidationError
+from .audio import add_narration
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT.parent / ".env")
@@ -81,7 +82,8 @@ def plan_lesson(lesson: LessonRequest):
                 contents=lesson.model_dump_json(exclude={"example"}),
                 config=types.GenerateContentConfig(
                     system_instruction=(
-                        "Plan a silent STEM video in the requested language, tailored to the requested education level. "
+                        "Plan a narrated STEM video in the requested language, tailored to the requested education level. "
+                        "Keep the combined narration to 35 words for 15 seconds or 70 words for 30 seconds. "
                         "Use only these fixed visuals and return exactly three short narration segments matching the action. "
                         "derivatives: introduce y=x², show its tangent, move it to demonstrate slope 2x. "
                         "Parameter 1 through 1.7 is the initial x coordinate. "
@@ -131,15 +133,25 @@ def generate_lesson(lesson: LessonRequest, hosted=False):
     if plan.template == "unsupported":
         raise HTTPException(422, "Try a quadratic derivative, the Pythagorean theorem, or 3D vectors.")
     job = uuid4().hex
+    def narrate(video):
+        try:
+            add_narration(video, plan.template, lesson.language, lesson.duration,
+                          " ".join(scene.narration for scene in plan.scenes), preset=template_only or bool(lesson.example))
+            return True
+        except Exception as exc:
+            print(f"Teachmi narration unavailable: {type(exc).__name__}", flush=True)
+            return False
     try:
         if hosted:
             with TemporaryDirectory(prefix="teachmi-", dir=OUTPUT) as temp:
                 code, video = render(plan, lesson.duration, lesson.language, Path(temp), "480x270", "8")
+                has_audio = narrate(video)
                 if video.stat().st_size > 2_500_000:
                     raise HTTPException(500, "The rendered video exceeded the download size limit.")
                 media = {"videoBase64": base64.b64encode(video.read_bytes()).decode("ascii")}
         else:
             code, video = render(plan, lesson.duration, lesson.language, OUTPUT / job)
+            has_audio = narrate(video)
             media = {"video": f"/api/teachmi/media/{job}/{video.name}"}
     except subprocess.CalledProcessError as error:
         print(error.stderr or error.stdout, flush=True)
@@ -149,7 +161,7 @@ def generate_lesson(lesson: LessonRequest, hosted=False):
     return {
         **plan.model_dump(), "duration": lesson.duration, "code": code,
         **media, "seconds": round(time.monotonic() - start, 2), "templateOnly": template_only,
-        "example": bool(lesson.example),
+        "example": bool(lesson.example), "hasAudio": has_audio,
     }
 
 
@@ -166,8 +178,9 @@ if __name__ == "__main__":
                 key = f"{template}-{language}-{duration}"
                 plan = plan_lesson(LessonRequest(topic="Example", level="High school", language=language, duration=duration, example=template))
                 code, video = render(plan, duration, language, OUTPUT / key)
+                add_narration(video, template, language, duration, "", preset=True)
                 filename = f"{template if language == 'en' and duration == 15 else key}.mp4"
                 shutil.copyfile(video, ROOT.parent / "public" / "examples" / filename)
                 fixtures[key] = {**plan.model_dump(), "duration": duration, "code": code,
-                                 "video": f"/examples/{filename}", "example": True, "prerecorded": True}
+                                 "video": f"/examples/{filename}", "example": True, "prerecorded": True, "hasAudio": True}
     (ROOT.parent / "app" / "api" / "teachmi" / "demo.json").write_text(json.dumps(fixtures, ensure_ascii=False, indent=2) + "\n")
