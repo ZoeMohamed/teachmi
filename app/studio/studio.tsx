@@ -8,7 +8,7 @@ import { Brand, lessons } from "../brand";
 type Lesson = typeof lessons[number];
 type Result = {
   title: string; description: string; duration: number; video: string; 
-  seconds?: number; example: boolean; prerecorded?: boolean; template: Lesson["id"]; code: string;
+  seconds?: number; example: boolean; prerecorded?: boolean; templateOnly?: boolean; template: Lesson["id"]; code: string;
   scenes: { title: string; narration: string }[];
 };
 
@@ -28,13 +28,17 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
     setError("");
     setPending(example ? "example" : "live");
     try {
-      const response = await fetch("/api/teachmi/generate", {
+      const response = await fetch(demoOnly && !example ? "/api/render" : "/api/teachmi/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: example ? selected.prompt : topic.trim(), level, language, duration, example: example ? selected.id : null }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Check the lesson settings and try again.");
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data) throw new Error(typeof data?.detail === "string" ? data.detail : "The renderer could not complete the lesson. Try again.");
+      if (data.videoBase64) {
+        const bytes = Uint8Array.from(atob(data.videoBase64), character => character.charCodeAt(0));
+        data.video = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+      }
       setResult(data);
       setCopied(false);
       window.scrollTo(0, 0);
@@ -58,9 +62,9 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
       </ol>
       {result ? <>
         <div className="studio-heading result-heading"><div>
-          <span className="result-status"><Check size={15}/>{result.prerecorded ? "Prerecorded demo · ManimGX render" : result.example ? "Demo lesson · ManimGX render" : "Lesson rendered"}</span>
+          <span className="result-status"><Check size={15}/>{result.prerecorded ? "Prerecorded demo · ManimGX render" : result.templateOnly ? "Template lesson · ManimGX render" : result.example ? "Demo lesson · ManimGX render" : "Lesson rendered"}</span>
           <h1>{result.title}</h1><p>{result.description}</p>
-        </div><button className="btn secondary" onClick={() => setResult(null)}>Create Another Lesson <ArrowRight size={16}/></button></div>
+        </div><button className="btn secondary" onClick={() => { if (result.video.startsWith("blob:")) URL.revokeObjectURL(result.video); setResult(null); }}>Create Another Lesson <ArrowRight size={16}/></button></div>
         <div className="result-grid">
           <div>
             <div className="result-film">
@@ -84,10 +88,10 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
           </aside>
         </div>
       </> : pending ? <>
-        <div className="studio-heading"><h1>{demoOnly ? "Opening demo lesson." : "Generating your lesson."}</h1><p>{demoOnly ? "Loading a prerecorded ManimGX lesson." : pending === "example" ? "Rendering a demo lesson with ManimGX." : "Planning with Gemini and rendering with ManimGX."}</p></div>
+        <div className="studio-heading"><h1>{demoOnly && pending === "example" ? "Opening demo lesson." : "Generating your lesson."}</h1><p>{demoOnly && pending === "example" ? "Loading a prerecorded ManimGX lesson." : "Preparing the lesson and rendering with ManimGX."}</p></div>
         <div className="loading panel" role="status">
           <div className="loading-art"><LoaderCircle className="spin" size={35}/></div>
-          <h2>{demoOnly ? "Loading animation" : pending === "example" ? "Rendering demo animation" : "Generating animation"}</h2>
+          <h2>{demoOnly && pending === "example" ? "Loading animation" : "Rendering animation"}</h2>
           <p>{pending === "example" ? selected.prompt : topic}</p>
           <div className="loading-bar"><span/></div>
           <span className="mono">MANIMGX · {duration} SEC · {language === "id" ? "INDONESIAN" : "ENGLISH"}</span>
@@ -108,7 +112,7 @@ export function Studio({ initial, demoOnly }: { initial: Lesson; demoOnly: boole
               <label><span><Timer size={15}/> Duration</span><select value={duration} onChange={event => setDuration(Number(event.target.value))}><option value={15}>15 seconds</option><option value={30}>30 seconds</option></select></label>
             </div>
             {error && <p className="error" role="alert"><TriangleAlert size={17}/> {error}</p>}
-            <div className="form-bottom"><button className="btn primary" type="submit" disabled={demoOnly || topic.trim().length < 3}>Generate Lesson <ArrowRight size={17}/></button><span>{demoOnly ? "Live generation requires the rendering backend." : "Gemini + ManimGX"}</span></div>
+            <div className="form-bottom"><button className="btn primary" type="submit" disabled={topic.trim().length < 3}>Generate Lesson <ArrowRight size={17}/></button><span>{demoOnly ? "Three supported ManimGX templates" : "Gemini + ManimGX"}</span></div>
           </form>
           <aside className="panel studio-example">
             <div className="panel-title"><Clapperboard size={20}/><h2>Example render</h2></div>

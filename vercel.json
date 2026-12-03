@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/render.py": {
+      "maxDuration": 150,
+      "includeFiles": "backend/**"
+    }
+  }
+}

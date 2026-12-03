@@ -1,5 +1,6 @@
 .env
 .env.*
 .venv/
-backend/
+backend/renders/
+backend/__pycache__/
 screenshots/
